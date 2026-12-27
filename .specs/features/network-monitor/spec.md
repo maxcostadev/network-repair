@@ -107,6 +107,7 @@ A placa "Ethernet" (Realtek PCIe GbE) para de falar com o roteador enquanto o Wi
 - IF the restart command fails THEN the system SHALL enable the adapter and log the error
 - IF the monitor process stops unexpectedly THEN the system SHALL start it again within 1 minute
 - IF the log cannot be written THEN the system SHALL keep checking and restarting the adapter
+- WHILE fewer than 60 seconds have passed since the monitor last saw the "Ethernet" adapter disabled the system SHALL leave the adapter untouched (EDGE-02, added after the real test on 2026-12-27)
 
 ---
 
@@ -118,8 +119,9 @@ A placa "Ethernet" (Realtek PCIe GbE) para de falar com o roteador enquanto o Wi
 | LOG-01 | P2: Registrar as quedas | - | Pending |
 | INST-01 | P1: Instalar e remover | - | Pending |
 | EDGE-01 | Edge Cases | - | Pending |
+| EDGE-02 | Edge Cases | - | Pending |
 
-**Coverage:** 4 total, 0 mapped to tasks, 4 unmapped (tasks come after approval)
+**Coverage:** 5 total, 5 mapped to checks
 
 ---
 
@@ -216,6 +218,9 @@ Proof: `tests/run.sh 'restarts within a minute'`
 
 **C25** - A log that cannot be written stops nothing (EDGE-01, case 5)
 Proof: `tests/run.sh 'log write failure'`
+
+**C27** - An adapter the user just enabled again gets 60 seconds to connect (EDGE-02)
+Proof: `tests/run.sh 'enabled again by the user'`
 
 **C26** - Installed on the real PC: task running, killed monitor back within 1 minute, uninstall clean (INST-01, AC 1-6; EDGE-01, case 4)
 Proof: walk - results of the real install on Windows

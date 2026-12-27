@@ -126,18 +126,20 @@ function Invoke-MonitorCheck($State) {
         $note = if ($inGrace) { ' O PC acabou de ligar ou acordar.' } else { '' }
         Write-MonitorLog "Internet caiu. Roteador: $(Get-RouterStatus).$note"
     }
+    $adapter = Get-NetAdapter -Name $script:AdapterName -ErrorAction SilentlyContinue
+    # InterfaceAdminStatus 2 = disabled. Once the user enables it again, it gets time to connect.
+    if ($adapter -and $adapter.InterfaceAdminStatus -eq 2 -and -not $State.EnableFailed) {
+        $State.GraceUntil = $now + 60
+        return
+    }
     if ($inGrace) { return }
     if ($null -ne $State.LastRestart -and $now - $State.LastRestart -lt 600) { return }
-
-    $adapter = Get-NetAdapter -Name $script:AdapterName -ErrorAction SilentlyContinue
     if (-not $adapter) {
         if (-not $State.MissingLogged) { Write-MonitorLog "Placa `"$script:AdapterName`" não encontrada." }
         $State.MissingLogged = $true
         return
     }
     $State.MissingLogged = $false
-    # InterfaceAdminStatus 2 = disabled.
-    if ($adapter.InterfaceAdminStatus -eq 2 -and -not $State.EnableFailed) { return }
 
     Restart-Ethernet $State
     $State.LastRestart = Get-Tick

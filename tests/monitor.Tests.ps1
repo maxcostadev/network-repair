@@ -125,6 +125,17 @@ Describe 'disabled by the user' {
     }
 }
 
+Describe 'enabled again by the user' {
+    Use-FakePc
+    It 'waits 60 seconds from the last time the adapter was seen disabled' {
+        Reset-Pc; Skip-Grace; $script:admin = 2; $script:up = $false
+        1..12 | ForEach-Object { Step-Check }
+        $script:admin = 1
+        Step-Check 59; $script:restarts.Count | Should Be 0
+        Step-Check 1; $script:restarts.Count | Should Be 1
+    }
+}
+
 Describe 'missing adapter' {
     Use-FakePc
     It 'logs once and keeps checking' {
