@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 2,
+  "next_id": 3,
   "lessons": [
     {
       "id": "L-001",
@@ -22,6 +22,24 @@
       ],
       "created": "2026-12-27T11:04:28Z",
       "last_seen": "2026-12-27T11:04:28Z"
+    },
+    {
+      "id": "L-002",
+      "key": "ac_gap::test a state change sleep disable in the middle of an operation not only between operations",
+      "text": "Test a state change (sleep, disable) in the middle of an operation, not only between operations.",
+      "signal": "ac_gap",
+      "scope": "monitor",
+      "status": "candidate",
+      "features": [
+        "network-monitor"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/core.ps1 MON-01 AC 6 (monitor)"
+      ],
+      "created": "2026-12-27T11:04:34Z",
+      "last_seen": "2026-12-27T11:04:34Z"
     }
   ]
 }

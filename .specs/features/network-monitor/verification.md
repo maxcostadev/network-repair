@@ -2,7 +2,7 @@
 
 **Verdict**: PASS after fixes (FAIL in round 1, at 2ae725d)
 **Mutations**: 3 - probed C7, C23 (with C21), C6
-**Proofs**: `proofs.md` at 918bd8c, 28 pass, 3 mutations killed
+**Proofs**: `proofs.md`, 28 pass, 3 mutations killed
 **Verifier**: independent sub-agent (author != verifier)
 
 ## Findings
