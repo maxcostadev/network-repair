@@ -55,3 +55,109 @@ function Get-RouterStatus {
     } catch { } finally { $ping.Dispose() }
     return 'não respondeu'
 }
+
+Add-Type -Namespace NetworkRepair -Name Clock -MemberDefinition @'
+[DllImport("kernel32.dll")] public static extern ulong GetTickCount64();
+[DllImport("kernel32.dll")] public static extern bool QueryUnbiasedInterruptTime(out ulong time);
+'@
+
+# Seconds since boot, sleep included. Unlike Get-Date, it never jumps when Windows corrects the clock.
+function Get-Tick { [NetworkRepair.Clock]::GetTickCount64() / 1000 }
+
+# Seconds the PC has spent asleep since boot: it only grows across a sleep.
+function Get-SleptSeconds {
+    $awake = [uint64]0
+    [void][NetworkRepair.Clock]::QueryUnbiasedInterruptTime([ref]$awake)
+    [NetworkRepair.Clock]::GetTickCount64() / 1000 - $awake / 10000000
+}
+
+function New-MonitorState {
+    @{
+        GraceUntil    = (Get-Tick) + 60
+        Slept         = Get-SleptSeconds
+        OutageSince   = $null   # tick of the first failed check, $null while the internet is up
+        LastRestart   = $null   # tick of the last restart in this outage
+        MissingLogged = $false
+        EnableFailed  = $false  # our own restart left the adapter disabled
+    }
+}
+
+function Restart-Ethernet($State) {
+    if ($State.EnableFailed) {
+        try {
+            Enable-NetAdapter -Name $script:AdapterName -Confirm:$false -ErrorAction Stop
+            $State.EnableFailed = $false
+            Write-MonitorLog 'Placa habilitada: ok.'
+        } catch { Write-MonitorLog "Placa habilitada: falhou ($($_.Exception.Message))." }
+        return
+    }
+    try {
+        Restart-NetAdapter -Name $script:AdapterName -Confirm:$false -ErrorAction Stop
+        Write-MonitorLog 'Placa reiniciada: ok.'
+    } catch {
+        Write-MonitorLog "Placa reiniciada: falhou ($($_.Exception.Message))."
+        try { Enable-NetAdapter -Name $script:AdapterName -Confirm:$false -ErrorAction Stop }
+        catch {
+            $State.EnableFailed = $true
+            Write-MonitorLog "Placa habilitada: falhou ($($_.Exception.Message))."
+        }
+    }
+}
+
+function Invoke-MonitorCheck($State) {
+    $slept = Get-SleptSeconds
+    if ($slept - $State.Slept -gt 1) { $State.GraceUntil = (Get-Tick) + 60 }
+    $State.Slept = $slept
+
+    $up = Test-Internet
+    $now = Get-Tick
+    if ($up) {
+        if ($null -ne $State.OutageSince) {
+            Write-MonitorLog "Internet voltou. Duração da queda: $([math]::Round($now - $State.OutageSince)) segundos."
+        }
+        $State.OutageSince = $null
+        $State.LastRestart = $null
+        return
+    }
+
+    $inGrace = $now -lt $State.GraceUntil
+    if ($null -eq $State.OutageSince) {
+        $State.OutageSince = $now
+        $note = if ($inGrace) { ' O PC acabou de ligar ou acordar.' } else { '' }
+        Write-MonitorLog "Internet caiu. Roteador: $(Get-RouterStatus).$note"
+    }
+    if ($inGrace) { return }
+    if ($null -ne $State.LastRestart -and $now - $State.LastRestart -lt 600) { return }
+
+    $adapter = Get-NetAdapter -Name $script:AdapterName -ErrorAction SilentlyContinue
+    if (-not $adapter) {
+        if (-not $State.MissingLogged) { Write-MonitorLog "Placa `"$script:AdapterName`" não encontrada." }
+        $State.MissingLogged = $true
+        return
+    }
+    $State.MissingLogged = $false
+    # InterfaceAdminStatus 2 = disabled.
+    if ($adapter.InterfaceAdminStatus -eq 2 -and -not $State.EnableFailed) { return }
+
+    Restart-Ethernet $State
+    $State.LastRestart = Get-Tick
+}
+
+function Start-Monitor([int]$MaxChecks = -1) {
+    $state = New-MonitorState
+    $adapter = Get-NetAdapter -Name $script:AdapterName -ErrorAction SilentlyContinue
+    $driver = if ($adapter) { $adapter.DriverVersionString } else { 'placa não encontrada' }
+    Write-MonitorLog "Monitor iniciado. Driver da placa `"$script:AdapterName`": $driver."
+
+    $lastError = $null
+    for ($i = 0; $i -ne $MaxChecks; $i++) {
+        $started = Get-Tick
+        try { Invoke-MonitorCheck $state; $lastError = $null }
+        catch {
+            if ("$_" -ne $lastError) { Write-MonitorLog "Erro na verificação: $_" }
+            $lastError = "$_"
+        }
+        $wait = 10 - ((Get-Tick) - $started)
+        if ($wait -gt 0) { Start-Sleep -Milliseconds ($wait * 1000) }
+    }
+}
