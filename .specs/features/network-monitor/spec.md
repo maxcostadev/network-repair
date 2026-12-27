@@ -222,6 +222,9 @@ Proof: `tests/run.sh 'log write failure'`
 **C27** - An adapter the user just enabled again gets 60 seconds to connect (EDGE-02)
 Proof: `tests/run.sh 'enabled again by the user'`
 
+**C28** - A sleep in the middle of a check also gives 60 seconds without restart (MON-01, AC 6)
+Proof: `tests/run.sh 'sleep during a check'`
+
 **C26** - Installed on the real PC: task running, killed monitor back within 1 minute, uninstall clean (INST-01, AC 1-6; EDGE-01, case 4)
 Proof: walk - results of the real install on Windows
 
@@ -230,7 +233,7 @@ Proof: walk - results of the real install on Windows
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** Verifier (network-monitor, round 1)
+**Dispatched:** Verifier at 2ae725d - returned
 **Walked:** Real PC, Windows 11, 2026-12-27.
 - Instalar e remover: `install.cmd` registered the task (SYSTEM, session 0, Running). Killed process came back in 25 s. Reinstall left 1 process and 1 task. Uninstall removed task, process and program folder and kept the log. Program folder is read-only for Users.
 - Religar a placa e registrar: with a wrong physical address set for the router, the log showed "Internet caiu. Roteador: não respondeu." and "Placa reiniciada: ok." at 07:53:34 and "Internet voltou. Duração da queda: 17 segundos." at 07:53:50.

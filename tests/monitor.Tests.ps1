@@ -74,6 +74,18 @@ Describe 'grace period' {
     }
 }
 
+Describe 'sleep during a check' {
+    Use-FakePc
+    It 'leaves the adapter alone for 60 seconds after a wake in the middle of the probe' {
+        Reset-Pc; Skip-Grace
+        Mock Test-Internet { if (-not $script:napped) { $script:napped = $true; $script:tick += 3600; $script:slept += 3600 }; $false }
+        $script:napped = $false
+        Step-Check; $script:restarts.Count | Should Be 0
+        Step-Check 59; $script:restarts.Count | Should Be 0
+        Step-Check 1; $script:restarts.Count | Should Be 1
+    }
+}
+
 Describe 'only Ethernet' {
     Use-FakePc
     It 'names Ethernet in every restart' {
@@ -160,6 +172,36 @@ Describe 'failed restart' {
         Reset-Pc; Skip-Grace; $script:up = $false; Step-Check
         $script:admin = 2; Step-Check 600
         $script:enables.Count | Should Be 2
+    }
+    # Leaves a failed restart behind: the adapter is disabled and the monitor knows it was its own doing.
+    function Fail-RestartAndEnable {
+        Mock Enable-NetAdapter { $script:enables += "$Name"; throw 'ainda ocupado' }
+        Reset-Pc; Skip-Grace; $script:up = $false; Step-Check
+        $script:admin = 2; $script:enables = @(); $script:restarts = @()
+    }
+    It 'restarts in a new outage after the adapter came back another way' {
+        Fail-RestartAndEnable
+        $script:admin = 1; $script:up = $true; Step-Check
+        $script:up = $false; Step-Check
+        $script:restarts.Count | Should Be 1
+    }
+    It 'respects an adapter the user disabled after the internet returned' {
+        Fail-RestartAndEnable
+        $script:admin = 1; $script:up = $true; Step-Check
+        $script:admin = 2; $script:up = $false; Step-Check
+        $script:enables.Count | Should Be 0
+    }
+    It 'respects an adapter the user disabled after it was seen enabled in the same outage' {
+        Fail-RestartAndEnable
+        $script:admin = 1; Step-Check
+        $script:admin = 2; Step-Check 600
+        $script:enables.Count | Should Be 0
+    }
+    It 'respects an adapter the user disabled right after the monitor enabled it' {
+        Fail-RestartAndEnable
+        Mock Enable-NetAdapter { $script:enables += "$Name" }
+        Step-Check 600; $script:enables.Count | Should Be 1
+        Step-Check 600; $script:enables.Count | Should Be 1
     }
 }
 

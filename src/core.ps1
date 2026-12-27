@@ -105,18 +105,20 @@ function Restart-Ethernet($State) {
 }
 
 function Invoke-MonitorCheck($State) {
-    $slept = Get-SleptSeconds
-    if ($slept - $State.Slept -gt 1) { $State.GraceUntil = (Get-Tick) + 60 }
-    $State.Slept = $slept
-
     $up = Test-Internet
     $now = Get-Tick
+    # Measured after the probe, so a sleep in the middle of it counts too.
+    $slept = Get-SleptSeconds
+    if ($slept - $State.Slept -gt 1) { $State.GraceUntil = $now + 60 }
+    $State.Slept = $slept
+
     if ($up) {
         if ($null -ne $State.OutageSince) {
             Write-MonitorLog "Internet voltou. Duração da queda: $([math]::Round($now - $State.OutageSince)) segundos."
         }
         $State.OutageSince = $null
         $State.LastRestart = $null
+        $State.EnableFailed = $false
         return
     }
 
@@ -127,6 +129,7 @@ function Invoke-MonitorCheck($State) {
         Write-MonitorLog "Internet caiu. Roteador: $(Get-RouterStatus).$note"
     }
     $adapter = Get-NetAdapter -Name $script:AdapterName -ErrorAction SilentlyContinue
+    if ($adapter -and $adapter.InterfaceAdminStatus -ne 2) { $State.EnableFailed = $false }
     # InterfaceAdminStatus 2 = disabled. Once the user enables it again, it gets time to connect.
     if ($adapter -and $adapter.InterfaceAdminStatus -eq 2 -and -not $State.EnableFailed) {
         $State.GraceUntil = $now + 60
