@@ -233,7 +233,7 @@ Proof: walk - results of the real install on Windows
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** Verifier at 2ae725d - returned
+**Dispatched:** Verifier at 4d2514c - returned
 **Walked:** Real PC, Windows 11, 2026-12-27.
 - Instalar e remover: `install.cmd` registered the task (SYSTEM, session 0, Running). Killed process came back in 25 s. Reinstall left 1 process and 1 task. Uninstall removed task, process and program folder and kept the log. Program folder is read-only for Users.
 - Religar a placa e registrar: with a wrong physical address set for the router, the log showed "Internet caiu. Roteador: não respondeu." and "Placa reiniciada: ok." at 07:53:34 and "Internet voltou. Duração da queda: 17 segundos." at 07:53:50.
