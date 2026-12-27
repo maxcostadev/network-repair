@@ -115,11 +115,11 @@ A placa "Ethernet" (Realtek PCIe GbE) para de falar com o roteador enquanto o Wi
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| MON-01 | P1: Religar a placa sozinho | - | Implemented |
-| LOG-01 | P2: Registrar as quedas | - | Implemented |
-| INST-01 | P1: Instalar e remover | - | Implemented |
-| EDGE-01 | Edge Cases | - | Implemented |
-| EDGE-02 | Edge Cases | - | Implemented |
+| MON-01 | P1: Religar a placa sozinho | - | Verified |
+| LOG-01 | P2: Registrar as quedas | - | Verified |
+| INST-01 | P1: Instalar e remover | - | Verified |
+| EDGE-01 | Edge Cases | - | Verified |
+| EDGE-02 | Edge Cases | - | Verified |
 
 **Coverage:** 5 total, 5 mapped to checks
 

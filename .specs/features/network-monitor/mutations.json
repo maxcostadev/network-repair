@@ -1,0 +1,23 @@
+[
+  {
+    "label": "C7 wake: sleep baseline never updated, grace renews forever",
+    "file": "src/core.ps1",
+    "old": "    $State.Slept = $slept\n",
+    "new": "    # baseline not updated\n",
+    "proof": "tests/run.sh 'grace period'"
+  },
+  {
+    "label": "C23/C21 flag that the monitor itself left the adapter off is never cleared",
+    "file": "src/core.ps1",
+    "old": "            $State.EnableFailed = $false\n",
+    "new": "            # flag not cleared\n",
+    "proof": "tests/run.sh 'failed restart'"
+  },
+  {
+    "label": "C6 recovery does not clear the ten minute wait",
+    "file": "src/core.ps1",
+    "old": "        $State.LastRestart = $null\n",
+    "new": "        # wait not cleared\n",
+    "proof": "tests/run.sh 'new outage after recovery'"
+  }
+]
