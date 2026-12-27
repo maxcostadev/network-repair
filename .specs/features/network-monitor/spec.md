@@ -115,11 +115,11 @@ A placa "Ethernet" (Realtek PCIe GbE) para de falar com o roteador enquanto o Wi
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| MON-01 | P1: Religar a placa sozinho | - | Pending |
-| LOG-01 | P2: Registrar as quedas | - | Pending |
-| INST-01 | P1: Instalar e remover | - | Pending |
-| EDGE-01 | Edge Cases | - | Pending |
-| EDGE-02 | Edge Cases | - | Pending |
+| MON-01 | P1: Religar a placa sozinho | - | Implemented |
+| LOG-01 | P2: Registrar as quedas | - | Implemented |
+| INST-01 | P1: Instalar e remover | - | Implemented |
+| EDGE-01 | Edge Cases | - | Implemented |
+| EDGE-02 | Edge Cases | - | Implemented |
 
 **Coverage:** 5 total, 5 mapped to checks
 
@@ -229,4 +229,10 @@ Proof: walk - results of the real install on Windows
 
 ## Handoff
 
-**Dispatched:** none
+**Settled mid-build:** none
+**Dispatched:** Verifier (network-monitor, round 1)
+**Walked:** Real PC, Windows 11, 2026-12-27.
+- Instalar e remover: `install.cmd` registered the task (SYSTEM, session 0, Running). Killed process came back in 25 s. Reinstall left 1 process and 1 task. Uninstall removed task, process and program folder and kept the log. Program folder is read-only for Users.
+- Religar a placa e registrar: with a wrong physical address set for the router, the log showed "Internet caiu. Roteador: não respondeu." and "Placa reiniciada: ok." at 07:53:34 and "Internet voltou. Duração da queda: 17 segundos." at 07:53:50.
+- Placa desabilitada pelo usuário: stayed disabled for 25 s and was not restarted after being enabled.
+- Not walked: Windows boot, real sleep and wake, declining the administrator prompt.
